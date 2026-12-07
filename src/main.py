@@ -1,4 +1,5 @@
 import os
+import sys
 import shutil
 from textnode import TextNode, TextType
 from block_to_HTML import markdown_to_html_node
@@ -7,9 +8,14 @@ from block_to_HTML import markdown_to_html_node
 def main():
     poster = TextNode("This is some anchor text", TextType.LINK, "https://www.boot.dev")
     print(poster)
-    copy_files("static", "public")
-    generate_page("content/index.md","template.html", "public/index.html")
-    generate_pages_recursive("content", "template.html", "public")
+    path = sys.argv
+    basepath = ""
+    if len(path) < 2:
+        basepath = "/"
+    else:
+        basepath = path[1]
+    copy_files("static", "docs")
+    generate_pages_recursive("content", "template.html", "docs", basepath)
 
 def copy_files(source_directory: str, destination_directory: str):
     source_directory_abs = os.path.abspath(source_directory)
@@ -56,7 +62,7 @@ def extract_title(markdown:str) -> str:
 
 
 
-def generate_page(from_path, template_path, dest_path):
+def generate_page(from_path, template_path, dest_path, basepath):
     print(f"Generating page from {from_path} to {dest_path} using {template_path}.")
 
     file_content_from = ""
@@ -84,6 +90,8 @@ def generate_page(from_path, template_path, dest_path):
 
     result = file_content_template.replace("{{ Title }}", title)
     result = result.replace("{{ Content }}", content)
+    result = result.replace('href="/', f'href="{basepath}')
+    result = result.replace('src="/', f'src="{basepath}')
 
     os.makedirs(os.path.dirname(dest_path_abs), exist_ok=True)
 
@@ -91,7 +99,7 @@ def generate_page(from_path, template_path, dest_path):
         f.write(result)
 
 
-def generate_pages_recursive(dir_path_content, template_path, dest_dir_path):
+def generate_pages_recursive(dir_path_content, template_path, dest_dir_path, basepath):
     dir_path_content_abs = os.path.abspath(dir_path_content)
     dest_dir_path_abs = os.path.abspath(dest_dir_path)
 
@@ -102,11 +110,12 @@ def generate_pages_recursive(dir_path_content, template_path, dest_dir_path):
         for item in os.listdir(dir_path_content_abs):
             item_dir = os.path.normpath(os.path.join(dir_path_content_abs, item))
             item_sourse = os.path.normpath(os.path.join(dest_dir_path_abs, item))
+            item_basepath = os.path.normpath(os.path.join(dest_dir_path_abs, item))
             if os.path.isfile(item_dir):
                 item_sourse = item_sourse.replace(".md", ".html")
-                generate_page(item_dir, template_path, item_sourse)
+                generate_page(item_dir, template_path, item_sourse,  basepath)
             else:
-                generate_pages_recursive(item_dir, template_path, item_sourse)
+                generate_pages_recursive(item_dir, template_path, item_sourse, basepath)
 
 
 if __name__ == "__main__":
